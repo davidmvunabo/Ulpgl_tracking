@@ -1,0 +1,11 @@
+# Allow access to proof files
+# This ensures all actors can view/download proof files attached to requests
+
+# Disable directory listing
+Options -Indexes
+
+# Allow reading files
+<FilesMatch "\.(pdf|jpg|jpeg|png|doc|docx)$">
+    Order Allow,Deny
+    Allow from all
+</FilesMatch>

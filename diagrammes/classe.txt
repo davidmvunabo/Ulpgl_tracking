@@ -1,0 +1,270 @@
+@startuml
+' Style
+skinparam class {
+  BackgroundColor LightYellow
+  BorderColor Black
+  ArrowColor Black
+}
+
+' ========== ENUMÉRATIONS ==========
+enum StatutDemande {
+  EN_ATTENTE_SAF
+  EN_ATTENTE_COMPTABLE
+  EN_ATTENTE_BIBLIOTHEQUE
+  EN_ATTENTE_SCOLARITE
+  EN_ATTENTE_DOYEN
+  EN_ATTENTE_SGA
+  VALIDE
+  REJETE
+  FINALISE
+}
+
+enum StatutHonoraire {
+  BROUILLON
+  EN_ATTENTE_DOYEN
+  EN_ATTENTE_SGA
+  EN_ATTENTE_COMPTABLE
+  VALIDE
+  REJETE
+  PAYE
+}
+
+enum TypeDocument {
+  RELEVE_NOTES
+  ATTESTATION
+  DIPLOME
+  CONTRAT
+}
+
+enum ModePaiement {
+  ESPECES
+  CHEQUE
+  VIREMENT
+  MOBILE_MONEY
+}
+
+' ========== CLASSES PRINCIPALES ==========
+class Utilisateur {
+  +id: int
+  +matricule: string
+  +nom: string
+  +prenom: string
+  +email: string
+  +password: string
+  +telephone: string
+  +adresse: text
+  +photo_profil: string
+  +est_actif: boolean
+  +derniere_connexion: datetime
+  +tentative_connexion: int
+  +bloque_jusqua: datetime
+  +date_creation: timestamp
+  +date_activation: datetime
+  +login()
+  +logout()
+  +changerMotDePasse()
+}
+
+class Role {
+  +id: int
+  +nom: string
+  +description: text
+  +getPermissions()
+}
+
+class Permission {
+  +id: int
+  +nom: string
+  +description: text
+  +module: string
+}
+
+class Demande {
+  +id: int
+  +reference: string
+  +description: text
+  +statut: StatutDemande
+  +commentaire: text
+  +priorite: string
+  +date_traitement_prevu: date
+  +temps_traitement: int
+  +date_soumission: timestamp
+  +date_mise_a_jour: timestamp
+  +creer()
+  +traiter()
+  +getStatut()
+  +getHistorique()
+}
+
+class Document {
+  +id: int
+  +nom_fichier: string
+  +chemin_fichier: string
+  +type_fichier: string
+  +taille: int
+  +hash_document: string
+  +signature_doyen: boolean
+  +signature_sga: boolean
+  +date_signature_doyen: datetime
+  +date_signature_sga: datetime
+  +date_upload: timestamp
+  +uploader()
+  +signer()
+  +verifierSignature()
+  +telecharger()
+}
+
+class Validation {
+  +id: int
+  +action: string
+  +commentaire: text
+  +role_validateur: string
+  +date_action: timestamp
+  +getDetails()
+}
+
+' ========== CLASSES HONORAIRES ==========
+class Enseignant {
+  +id: int
+  +nom: string
+  +prenom: string
+  +email: string
+  +telephone: string
+  +grade: string
+  +specialite: string
+  +date_creation: timestamp
+  +getOrCreate()
+  +getDossiers()
+}
+
+class DossierHonoraire {
+  +id: int
+  +reference: string
+  +unite_enseignement: string
+  +prix_horaire: decimal
+  +nombre_heures: int
+  +prix_total: decimal
+  +description: text
+  +statut: StatutHonoraire
+  +commentaire: text
+  +date_creation: timestamp
+  +date_mise_a_jour: timestamp
+  +creer()
+  +valider()
+  +calculerTotal()
+  +getDocuments()
+  +getValidations()
+}
+
+class Paiement {
+  +id: int
+  +montant: decimal
+  +mode_paiement: ModePaiement
+  +reference_paiement: string
+  +date_paiement: date
+  +quittance_fichier: string
+  +statut: string
+  +date_operation: timestamp
+  +enregistrer()
+  +genererQuittance()
+}
+
+' ========== CLASSES ADMINISTRATION ==========
+class Log {
+  +id: int
+  +action: string
+  +description: string
+  +details: json
+  +ip_address: string
+  +user_agent: string
+  +date_log: timestamp
+  +log()
+  +getStats()
+}
+
+class Notification {
+  +id: int
+  +titre: string
+  +message: text
+  +type: string
+  +est_lu: boolean
+  +date_creation: timestamp
+  +envoyer()
+  +marquerCommeLu()
+  +getNonLues()
+}
+
+class AnneeAcademique {
+  +id: int
+  +code: string
+  +libelle: string
+  +date_debut: date
+  +date_fin: date
+  +est_active: boolean
+  +getCourante()
+  +estDansPeriode()
+}
+
+class Parametre {
+  +id: int
+  +cle: string
+  +valeur: text
+  +type: string
+  +description: text
+  +modifiable: boolean
+  +date_modif: timestamp
+  +get()
+  +set()
+}
+
+class Sauvegarde {
+  +id: int
+  +nom_fichier: string
+  +chemin: string
+  +taille: bigint
+  +type: string
+  +statut: string
+  +commentaire: text
+  +date_creation: timestamp
+  +creer()
+  +restaurer()
+  +supprimer()
+}
+
+' ========== RELATIONS ==========
+
+' Relations Utilisateur
+Utilisateur "1" -- "1" Role : possède
+Role "1" -- "*" Permission : a
+Role "*" -- "*" Permission : via
+Utilisateur "1" -- "*" Notification : reçoit
+Utilisateur "1" -- "*" Log : génère
+
+' Relations Demandes
+Utilisateur "1" -- "*" Demande : soumet (étudiant)
+Utilisateur "1" -- "*" Demande : traite (validateur)
+Demande "1" -- "*" Document : contient
+Demande "1" -- "*" Validation : a
+Demande "1" -- "1" AnneeAcademique : rattachée à
+
+' Relations Documents
+Document "1" -- "1" Demande : pour
+
+' Relations Validations
+Validation "1" -- "1" Demande : concerne
+Validation "1" -- "1" Utilisateur : effectuée par
+
+' Relations Honoraires
+Enseignant "1" -- "*" DossierHonoraire : a
+DossierHonoraire "1" -- "*" DocumentHonoraire : contient
+DossierHonoraire "1" -- "*" ValidationHonoraire : a
+DossierHonoraire "1" -- "1" Paiement : donne lieu à
+Paiement "1" -- "1" DossierHonoraire : pour
+Paiement "1" -- "1" Utilisateur : enregistré par
+
+' Relations Administration
+Log "1" -- "1" Utilisateur : effectué par
+Notification "1" -- "1" Utilisateur : destinée à
+Sauvegarde "1" -- "1" Utilisateur : créée par
+
+@enduml

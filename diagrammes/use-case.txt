@@ -1,0 +1,153 @@
+@startuml
+' Style
+skinparam actorStyle awesome
+left to right direction
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor LightBlue
+  BorderColor Black
+  ArrowColor Black
+}
+
+' Acteurs
+actor ":Étudiant" as Etudiant
+actor ":SAF" as SAF
+actor ":Comptable" as Comptable
+actor ":Bibliothèque" as Biblio
+actor ":Direction Scolarité" as Scolarite
+actor ":Doyen" as Doyen
+actor ":SGA" as SGA
+actor ":Administrateur" as Admin
+actor ":Enseignant\n(sans compte)" as Enseignant
+
+rectangle "Système de Suivi de Documents\nULPGL-Goma" {
+  
+  ' ==== Package Authentification ====
+  rectangle "Authentification" {
+    usecase "UC1: Se connecter" as UC1
+    usecase "UC2: Se déconnecter" as UC2
+    usecase "UC3: Changer mot de passe" as UC3
+    usecase "UC4: Réinitialiser mot de passe\n(par admin)" as UC4
+  }
+  
+  ' ==== Package Gestion Demandes Étudiants ====
+  rectangle "Gestion des Demandes Étudiants" {
+    usecase "UC5: Créer une demande\nde relevé de notes" as UC5
+    usecase "UC6: Suivre l'état\nde sa demande" as UC6
+    usecase "UC7: Télécharger le document\nfinalisé" as UC7
+    usecase "UC8: Valider une demande\n(SAF/Comptable/Biblio)" as UC8
+    usecase "UC9: Uploader le relevé de notes\n(Scolarité)" as UC9
+    usecase "UC10: Signer le document\n(Doyen)" as UC10
+    usecase "UC11: Apposer signature finale\n(SGA)" as UC11
+    usecase "UC12: Rejeter une demande" as UC12
+    usecase "UC13: Consulter l'historique\ndes validations" as UC13
+  }
+  
+  ' ==== Package Gestion Honoraires ====
+  rectangle "Gestion des Honoraires" {
+    usecase "UC14: Créer un dossier honoraire\n(SAF)" as UC14
+    usecase "UC15: Valider dossier honoraire\n(Doyen)" as UC15
+    usecase "UC16: Valider dossier honoraire\n(SGA)" as UC16
+    usecase "UC17: Enregistrer paiement\n(Comptable)" as UC17
+    usecase "UC18: Consulter dossier\nhonoraire" as UC18
+    usecase "UC19: Générer quittance\nde paiement" as UC19
+    usecase "UC20: Recevoir notification\npar email" as UC20
+  }
+  
+  ' ==== Package Administration ====
+  rectangle "Administration" {
+    usecase "UC21: Gérer les utilisateurs\n(CRUD)" as UC21
+    usecase "UC22: Gérer les rôles et\npermissions" as UC22
+    usecase "UC23: Consulter les logs\nd'activité" as UC23
+    usecase "UC24: Configurer les\nparamètres système" as UC24
+    usecase "UC25: Gérer les sauvegardes" as UC25
+    usecase "UC26: Générer des rapports\nstatistiques" as UC26
+    usecase "UC27: Bloquer/Débloquer\nun utilisateur" as UC27
+    usecase "UC28: Réinitialiser mot\nde passe utilisateur" as UC28
+    usecase "UC29: Gérer les années\nacadémiques" as UC29
+  }
+  
+  ' ==== Package Notifications ====
+  rectangle "Notifications" {
+    usecase "UC30: Recevoir notification\nsystème" as UC30
+    usecase "UC31: Recevoir notification\nemail" as UC31
+    usecase "UC32: Marquer notification\ncomme lue" as UC32
+  }
+}
+
+' Relations pour Authentification
+Etudiant --> UC1
+SAF --> UC1
+Comptable --> UC1
+Biblio --> UC1
+Scolarite --> UC1
+Doyen --> UC1
+SGA --> UC1
+Admin --> UC1
+Admin --> UC3
+Admin --> UC4
+Admin --> UC27
+Admin --> UC28
+
+' Relations pour Demandes Étudiants
+Etudiant --> UC5
+Etudiant --> UC6
+Etudiant --> UC7
+SAF --> UC8
+Comptable --> UC8
+Biblio --> UC8
+Scolarite --> UC9
+Doyen --> UC10
+SGA --> UC11
+SAF --> UC12
+Comptable --> UC12
+Biblio --> UC12
+Scolarite --> UC13
+Doyen --> UC13
+SGA --> UC13
+
+' Relations pour Honoraires
+SAF --> UC14
+Doyen --> UC15
+SGA --> UC16
+Comptable --> UC17
+Comptable --> UC19
+SAF --> UC18
+Doyen --> UC18
+SGA --> UC18
+Comptable --> UC18
+Enseignant --> UC20
+
+' Relations pour Administration
+Admin --> UC21
+Admin --> UC22
+Admin --> UC23
+Admin --> UC24
+Admin --> UC25
+Admin --> UC26
+Admin --> UC29
+
+' Relations pour Notifications
+Etudiant --> UC30
+SAF --> UC30
+Comptable --> UC30
+Biblio --> UC30
+Scolarite --> UC30
+Doyen --> UC30
+SGA --> UC30
+Admin --> UC30
+Enseignant --> UC31
+Etudiant --> UC32
+SAF --> UC32
+
+' Extensions et inclusions
+UC8 .> UC13 : <<include>>
+UC9 .> UC13 : <<include>>
+UC10 .> UC13 : <<include>>
+UC11 .> UC13 : <<include>>
+UC14 .> UC18 : <<include>>
+UC15 .> UC18 : <<include>>
+UC16 .> UC18 : <<include>>
+UC17 .> UC18 : <<include>>
+
+@enduml

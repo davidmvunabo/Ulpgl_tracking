@@ -1,0 +1,13 @@
+# Empêcher l'exécution de scripts PHP
+<Files *.php>
+    Order Deny,Allow
+    Deny from all
+</Files>
+
+# Autoriser seulement le téléchargement des PDF
+<FilesMatch "\.pdf$">
+    Order Allow,Deny
+    Allow from all
+</FilesMatch>
+
+Options -Indexes

@@ -1,0 +1,124 @@
+@startuml
+' Style
+skinparam sequence {
+  ArrowColor Black
+  LifeLineBorderColor Orange
+  LifeLineBackgroundColor LightOrange
+}
+
+participant "Cron Job" as Cron
+participant "NotificationService" as NS
+participant "Demande" as D
+participant "DossierHonoraire" as DH
+participant "Notification" as N
+participant "EmailService" as Mail
+participant "Utilisateur" as U
+participant "Enseignant" as Ens
+
+' == Rappel automatique pour demandes en attente ==
+Cron -> NS : checkPendingDemandes()
+activate NS
+NS -> D : getDemandesEnAttente(>48h)
+activate D
+D --> NS : liste_demandes[]
+deactivate D
+
+loop pour chaque demande en attente
+  NS -> U : getValidateur(role)
+  activate U
+  U --> NS : validateur_info
+  deactivate U
+  
+  NS -> N : createNotification(validateur_id, "Rappel")
+  activate N
+  N --> NS : notification créée
+  deactivate N
+  
+  NS -> Mail : sendEmail(validateur, "Rappel demande")
+  activate Mail
+  Mail --> NS : email sent
+  deactivate Mail
+end
+
+NS --> Cron : rappels envoyés
+deactivate NS
+
+' == Notification pour nouveau document ==
+participant "Scolarite" as Scol
+
+Scol -> NS : notifyDocumentUpload(demande_id)
+activate NS
+NS -> D : getDemande()
+activate D
+D --> NS : info_demande
+deactivate D
+
+NS -> U : getUsersByRole("doyen")
+activate U
+U --> NS : doyens[]
+deactivate U
+
+loop pour chaque doyen
+  NS -> N : createNotification(doyen_id, "Nouveau document")
+  activate N
+  N --> NS : notification créée
+  deactivate N
+  
+  NS -> Mail : sendEmail(doyen, "Document à signer")
+  activate Mail
+  Mail --> NS : email sent
+  deactivate Mail
+end
+
+NS -> Mail : sendEmail(etudiant, "Document uploadé")
+activate Mail
+Mail --> NS : email sent
+deactivate Mail
+
+NS --> Scol : notifications envoyées
+deactivate NS
+
+' == Notification de paiement ==
+participant "Comptable" as Comp
+
+Comp -> NS : notifyPaiement(dossier_id)
+activate NS
+NS -> DH : getDossier()
+activate DH
+DH --> NS : info_dossier
+deactivate DH
+
+' Notification enseignant
+NS -> Mail : sendEmail(enseignant, "Paiement effectué")
+activate Mail
+Mail --> NS : email sent
+deactivate Mail
+
+' Notification SAF créateur
+NS -> U : getUser(dossier.cree_par)
+activate U
+U --> NS : saf_info
+deactivate U
+
+NS -> N : createNotification(saf_id, "Paiement effectué")
+activate N
+N --> NS : notification créée
+deactivate N
+
+' Notification Doyen & SGA
+NS -> U : getUsersByRole(["doyen", "sga"])
+activate U
+U --> NS : superviseurs[]
+deactivate U
+
+loop pour chaque superviseur
+  NS -> N : createNotification(sup_id, "Dossier payé")
+  activate N
+  N --> NS : notification créée
+  deactivate N
+end
+
+NS --> Comp : notifications envoyées
+deactivate NS
+
+@enduml

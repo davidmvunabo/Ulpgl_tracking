@@ -1,0 +1,9 @@
+{
+    "require": {
+        "setasign/fpdi": "^2.6",
+        "phpmailer/phpmailer": "^7.0",
+        "setasign/fpdf": "1.8.*",
+        "tecnickcom/tcpdf": "6.6",
+        "smalot/pdfparser": "^2.12"
+    }
+}

@@ -1,0 +1,160 @@
+@startuml
+' Style
+skinparam sequence {
+  ArrowColor Black
+  LifeLineBorderColor Blue
+  LifeLineBackgroundColor LightBlue
+  ParticipantBorderColor Black
+  ParticipantBackgroundColor LightYellow
+}
+
+actor ":Étudiant" as Etudiant
+actor ":SAF" as SAF
+actor ":Comptable" as Comptable
+actor ":Bibliothèque" as Biblio
+actor ":Direction Scolarité" as Scolarite
+actor ":Doyen" as Doyen
+actor ":SGA" as SGA
+
+box "Système" #LightBlue
+  participant "DemandeController" as DC
+  participant "Demande" as D
+  participant "Validation" as V
+  participant "Document" as Doc
+  participant "Notification" as N
+  participant "EmailService" as Mail
+end box
+
+' == Création de la demande ==
+Etudiant -> DC : soumettreDemande(description)
+activate DC
+DC -> D : creer()
+activate D
+D --> DC : demande_id, reference
+DC -> N : notifyNewDemande()
+activate N
+N -> Mail : sendEmail(SAF)
+activate Mail
+Mail --> N : email sent
+N --> DC : notification envoyée
+deactivate N
+DC --> Etudiant : demande créée (ref: DEM-2024-001)
+deactivate DC
+
+' == Validation SAF ==
+SAF -> DC : traiterDemande(demande_id, "valider")
+activate DC
+DC -> D : getDemande()
+activate D
+D --> DC : info_demande
+DC -> V : enregistrerValidation("SAF", "valide")
+activate V
+V --> DC : validation enregistrée
+DC -> D : updateStatut("en_attente_comptable")
+D --> DC : statut mis à jour
+DC -> N : notifyValidation()
+activate N
+N -> Mail : sendEmail(Comptable)
+N -> Mail : sendEmail(Etudiant)
+N --> DC : notifications envoyées
+deactivate N
+DC --> SAF : validation enregistrée
+deactivate DC
+
+' == Validation Comptable ==
+Comptable -> DC : traiterDemande(demande_id, "valider")
+activate DC
+DC -> V : enregistrerValidation("Comptable", "valide")
+activate V
+V --> DC : validation enregistrée
+DC -> D : updateStatut("en_attente_bibliotheque")
+DC -> N : notifyValidation()
+activate N
+N -> Mail : sendEmail(Biblio)
+N -> Mail : sendEmail(Etudiant)
+N --> DC : notifications envoyées
+deactivate N
+DC --> Comptable : validation enregistrée
+deactivate DC
+
+' == Validation Bibliothèque ==
+Biblio -> DC : traiterDemande(demande_id, "valider")
+activate DC
+DC -> V : enregistrerValidation("Bibliothèque", "valide")
+activate V
+V --> DC : validation enregistrée
+DC -> D : updateStatut("en_attente_scolarite")
+DC -> N : notifyValidation()
+activate N
+N -> Mail : sendEmail(Scolarite)
+N -> Mail : sendEmail(Etudiant)
+N --> DC : notifications envoyées
+deactivate N
+DC --> Biblio : validation enregistrée
+deactivate DC
+
+' == Upload du document par Scolarité ==
+Scolarite -> DC : uploadDocument(demande_id, fichier.pdf)
+activate DC
+DC -> Doc : uploader()
+activate Doc
+Doc --> DC : document sauvegardé
+DC -> D : updateStatut("en_attente_doyen")
+DC -> N : notifyDocumentUpload()
+activate N
+N -> Mail : sendEmail(Doyen)
+N -> Mail : sendEmail(Etudiant)
+N --> DC : notifications envoyées
+deactivate N
+DC --> Scolarite : document uploadé
+deactivate DC
+
+' == Signature Doyen ==
+Doyen -> DC : signerDocument(demande_id)
+activate DC
+DC -> Doc : getDocument()
+activate Doc
+Doc --> DC : document_info
+DC -> Doc : signer("doyen")
+Doc --> DC : document signé
+DC -> D : updateStatut("en_attente_sga")
+DC -> N : notifySignature()
+activate N
+N -> Mail : sendEmail(SGA)
+N -> Mail : sendEmail(Etudiant)
+N --> DC : notifications envoyées
+deactivate N
+DC --> Doyen : signature apposée
+deactivate DC
+
+' == Signature finale SGA ==
+SGA -> DC : signerDocument(demande_id)
+activate DC
+DC -> Doc : signer("sga")
+activate Doc
+Doc --> DC : document final signé
+DC -> D : updateStatut("finalise")
+DC -> N : notifyFinalisation()
+activate N
+N -> Mail : sendEmail(Etudiant)
+N -> Mail : sendEmail(SAF)
+N -> Mail : sendEmail(Scolarite)
+N --> DC : notifications envoyées
+deactivate N
+DC --> SGA : signature finale apposée
+deactivate DC
+
+' == Téléchargement par étudiant ==
+Etudiant -> DC : telechargerDocument(demande_id)
+activate DC
+DC -> Doc : getDocument()
+activate Doc
+Doc --> DC : chemin_fichier
+DC -> N : notifyDownload()
+activate N
+N --> DC : notification
+deactivate N
+DC --> Etudiant : document.pdf
+deactivate DC
+
+@enduml

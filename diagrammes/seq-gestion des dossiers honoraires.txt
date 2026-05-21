@@ -1,0 +1,102 @@
+@startuml
+' Style
+skinparam sequence {
+  ArrowColor Black
+  LifeLineBorderColor Green
+  LifeLineBackgroundColor LightGreen
+}
+
+actor ":SAF" as SAF
+actor ":Doyen" as Doyen
+actor ":SGA" as SGA
+actor ":Comptable" as Comptable
+actor ":Enseignant" as Ens
+
+box "Système Honoraires" #LightGreen
+  participant "HonoraireController" as HC
+  participant "DossierHonoraire" as DH
+  participant "Enseignant" as E
+  participant "DocumentHonoraire" as DocH
+  participant "Paiement" as P
+  participant "Notification" as N
+  participant "EmailService" as Mail
+end box
+
+' == Création du dossier par SAF ==
+SAF -> HC : creerDossier(data, fichier)
+activate HC
+HC -> E : getOrCreate(enseignant_data)
+activate E
+E --> HC : enseignant_id
+HC -> DH : creer(reference, enseignant_id, ...)
+activate DH
+DH --> HC : dossier_id
+HC -> DocH : uploader(fichier)
+activate DocH
+DocH --> HC : document sauvegardé
+HC -> N : notifyNewDossier()
+activate N
+N -> Mail : sendEmail(Doyen)
+N -> Mail : sendEmail(Enseignant)
+N --> HC : notifications envoyées
+deactivate N
+HC --> SAF : dossier créé (ref: HON-2024-001)
+deactivate HC
+
+' == Validation Doyen ==
+Doyen -> HC : validerDossier(dossier_id, "valider")
+activate HC
+HC -> DH : getDossier()
+activate DH
+DH --> HC : info_dossier
+HC -> DH : updateStatut("en_attente_sga")
+HC -> N : notifyValidation()
+activate N
+N -> Mail : sendEmail(SGA)
+N -> Mail : sendEmail(Enseignant)
+N --> HC : notifications envoyées
+deactivate N
+HC --> Doyen : validation enregistrée
+deactivate HC
+
+' == Validation SGA ==
+SGA -> HC : validerDossier(dossier_id, "valider")
+activate HC
+HC -> DH : updateStatut("en_attente_comptable")
+HC -> N : notifyValidation()
+activate N
+N -> Mail : sendEmail(Comptable)
+N -> Mail : sendEmail(Enseignant)
+N --> HC : notifications envoyées
+deactivate N
+HC --> SGA : validation enregistrée
+deactivate HC
+
+' == Enregistrement paiement ==
+Comptable -> HC : enregistrerPaiement(dossier_id, data, quittance)
+activate HC
+HC -> DH : getDossier()
+activate DH
+DH --> HC : montant_total
+HC -> P : enregistrer(montant, mode, reference)
+activate P
+P --> HC : paiement_id
+HC -> DH : updateStatut("paye")
+HC -> N : notifyPaiement()
+activate N
+N -> Mail : sendEmail(Enseignant)
+N -> Mail : sendEmail(SAF)
+N -> Mail : sendEmail(Doyen)
+N -> Mail : sendEmail(SGA)
+N --> HC : notifications envoyées
+deactivate N
+HC --> Comptable : paiement enregistré
+deactivate HC
+
+' == Enseignant reçoit notification ==
+Ens -> Mail : reçoit email
+activate Mail
+Mail --> Ens : "Paiement effectué"
+deactivate Mail
+
+@enduml

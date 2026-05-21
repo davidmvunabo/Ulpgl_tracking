@@ -1,0 +1,64 @@
+@startuml
+' Style
+skinparam component {
+  BackgroundColor LightBlue
+  BorderColor Black
+}
+skinparam node {
+  BackgroundColor LightGray
+  BorderColor Black
+}
+
+node "Client (Navigateur Web)" as Client {
+  component "Interface Utilisateur" as UI
+  component "HTML/CSS/JavaScript" as Frontend
+}
+
+node "Serveur Web (Apache/Nginx)" as WebServer {
+  component "Application PHP" as App {
+    component "Contrôleurs" as Controllers
+    component "Modèles" as Models
+    component "Vues" as Views
+    component "Librairies" as Libs {
+      component "FPDI" as FPDI
+      component "PHPMailer" as PHPMailer
+    }
+  }
+  
+  database "Session" as Session
+  folder "Uploads" as Uploads {
+    folder "releves/" as Releves
+    folder "honoraires/" as Honoraires
+    folder "quittances/" as Quittances
+  }
+}
+
+node "Serveur Base de Données" as DBServer {
+  database "MySQL" as MySQL {
+    component "ulpgl_document_tracking" as DB
+  }
+}
+
+node "Services Externes" as External {
+  component "Gmail SMTP" as Gmail
+  component "SMS Gateway" as SMS
+}
+
+' Connexions
+Client --> WebServer : HTTP/HTTPS
+WebServer --> DBServer : MySQL (PDO)
+WebServer --> External : SMTP
+WebServer --> Uploads : Lecture/Écriture
+
+' Flux de données
+UI --> Frontend
+Frontend --> Controllers : Requêtes AJAX/Form
+Controllers --> Models : Données
+Models --> DB : Requêtes SQL
+Controllers --> Libs : Utilisation
+Controllers --> Uploads : Gestion fichiers
+App --> Session : Gestion sessions
+App --> Gmail : Envoi emails
+App --> SMS : Envoi SMS (optionnel)
+
+@enduml

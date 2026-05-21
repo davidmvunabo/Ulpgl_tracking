@@ -1,0 +1,125 @@
+@startuml
+' Style
+skinparam sequence {
+  ArrowColor Black
+  LifeLineBorderColor Purple
+  LifeLineBackgroundColor LightPurple
+}
+
+actor ":Administrateur" as Admin
+
+box "Système Administration" #LightPink
+  participant "AdminController" as AC
+  participant "AdminService" as AS
+  participant "Utilisateur" as U
+  participant "Role" as R
+  participant "Permission" as Perm
+  participant "Notification" as N
+  participant "EmailService" as Mail
+  participant "Audit" as Audit
+end box
+
+' == Création utilisateur ==
+Admin -> AC : creerUtilisateur(form_data)
+activate AC
+AC -> AS : validateData()
+activate AS
+AS --> AC : données valides
+AC -> U : checkExists(matricule, email)
+activate U
+U --> AC : non existant
+AC -> U : create()
+U --> AC : user_id
+AC -> N : sendWelcomeEmail()
+activate N
+N -> Mail : send(user_email, credentials)
+activate Mail
+Mail --> N : email sent
+deactivate Mail
+N --> AC : email envoyé
+deactivate N
+AC -> Audit : log("user_create")
+activate Audit
+Audit --> AC : log enregistré
+deactivate Audit
+AC --> Admin : utilisateur créé avec mot de passe
+deactivate AC
+
+' == Attribution de rôle ==
+Admin -> AC : assignerRole(user_id, role_id)
+activate AC
+AC -> U : getUser()
+activate U
+U --> AC : user_info
+AC -> R : getRole()
+activate R
+R --> AC : role_info
+AC -> U : updateRole()
+U --> AC : role mis à jour
+AC -> Audit : log("role_assign")
+activate Audit
+Audit --> AC : log enregistré
+deactivate Audit
+AC --> Admin : rôle attribué
+deactivate AC
+
+' == Configuration permissions ==
+Admin -> AC : configurerPermissions(role_id, permissions[])
+activate AC
+AC -> Perm : getPermissions()
+activate Perm
+Perm --> AC : liste permissions
+AC -> R : updatePermissions(permissions[])
+activate R
+R --> AC : permissions mises à jour
+AC -> Audit : log("permissions_update")
+activate Audit
+Audit --> AC : log enregistré
+deactivate Audit
+AC --> Admin : permissions configurées
+deactivate AC
+
+' == Blocage utilisateur ==
+Admin -> AC : bloquerUtilisateur(user_id, duree)
+activate AC
+AC -> U : block(duree)
+activate U
+U --> AC : compte bloqué
+AC -> N : notifyUser()
+activate N
+N -> Mail : sendEmail(user, "compte bloqué")
+activate Mail
+Mail --> N : email sent
+deactivate Mail
+N --> AC : notification envoyée
+deactivate N
+AC -> Audit : log("user_block")
+activate Audit
+Audit --> AC : log enregistré
+deactivate Audit
+AC --> Admin : utilisateur bloqué
+deactivate AC
+
+' == Consultation logs ==
+Admin -> AC : getLogs(filters)
+activate AC
+AC -> Audit : search(filters)
+activate Audit
+Audit --> AC : logs[]
+AC --> Admin : affiche logs
+deactivate AC
+
+' == Sauvegarde système ==
+Admin -> AC : creerSauvegarde()
+activate AC
+AC -> AS : backupDatabase()
+activate AS
+AS --> AC : backup_file.sql.gz
+AC -> Audit : log("backup_created")
+activate Audit
+Audit --> AC : log enregistré
+deactivate Audit
+AC --> Admin : sauvegarde créée
+deactivate AC
+
+@enduml

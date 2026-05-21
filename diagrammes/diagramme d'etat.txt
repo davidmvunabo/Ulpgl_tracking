@@ -1,0 +1,72 @@
+@startuml
+' Style
+skinparam state {
+  BackgroundColor LightCyan
+  BorderColor Black
+}
+
+' === Workflow Demande Étudiant ===
+state "Workflow Demande Étudiant" as DemandeWorkflow {
+  [*] --> EnAttenteSAF : Création demande
+  
+  state EnAttenteSAF : En attente validation SAF
+  state EnAttenteComptable : En attente validation Comptable
+  state EnAttenteBibliotheque : En attente validation Bibliothèque
+  state EnAttenteScolarite : En attente upload document (Scolarité)
+  state EnAttenteDoyen : En attente signature Doyen
+  state EnAttenteSGA : En attente signature SGA
+  state Finalise : Document finalisé
+  state Rejete : Demande rejetée
+  
+  EnAttenteSAF --> EnAttenteComptable : SAF valide
+  EnAttenteSAF --> Rejete : SAF rejette
+  
+  EnAttenteComptable --> EnAttenteBibliotheque : Comptable valide
+  EnAttenteComptable --> Rejete : Comptable rejette
+  
+  EnAttenteBibliotheque --> EnAttenteScolarite : Bibliothèque valide
+  EnAttenteBibliotheque --> Rejete : Bibliothèque rejette
+  
+  EnAttenteScolarite --> EnAttenteDoyen : Document uploadé
+  EnAttenteScolarite --> EnAttenteScolarite : Upload échoué
+  
+  EnAttenteDoyen --> EnAttenteSGA : Doyen signe
+  EnAttenteDoyen --> Rejete : Doyen rejette
+  
+  EnAttenteSGA --> Finalise : SGA signe
+  EnAttenteSGA --> Rejete : SGA rejette
+  
+  Rejete --> [*] : Fin
+  Finalise --> [*] : Document téléchargeable
+}
+
+' === Workflow Dossier Honoraire ===
+state "Workflow Dossier Honoraire" as HonoraireWorkflow {
+  [*] --> Brouillon : Création par SAF
+  
+  state Brouillon : Brouillon
+  state EnAttenteDoyenH : En attente validation Doyen
+  state EnAttenteSGAH : En attente validation SGA
+  state EnAttenteComptableH : En attente paiement
+  state Valide : Validé (en attente paiement)
+  state Paye : Payé
+  state RejeteH : Rejeté
+  
+  Brouillon --> EnAttenteDoyenH : Soumission
+  Brouillon --> Brouillon : Modification
+  
+  EnAttenteDoyenH --> EnAttenteSGAH : Doyen valide
+  EnAttenteDoyenH --> RejeteH : Doyen rejette
+  
+  EnAttenteSGAH --> EnAttenteComptableH : SGA valide
+  EnAttenteSGAH --> RejeteH : SGA rejette
+  
+  EnAttenteComptableH --> Paye : Paiement enregistré
+  EnAttenteComptableH --> Valide : Report paiement
+  
+  Valide --> Paye : Paiement ultérieur
+  Paye --> [*] : Quittance générée
+  RejeteH --> [*] : Fin
+}
+
+@enduml
